@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -41,4 +41,16 @@ jobs:
           path: |
             build/FotoRespuesta-unsigned.ipa
             build/SHA256.txt
+          retention-days: 7
+      - name: Guardar servidor Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: FotoRespuesta-Windows
+          path: |
+            README.md
+            Iniciar-FotoRespuesta.cmd
+            package.json
+            relay/
+            web/
+            examples/
           retention-days: 7
