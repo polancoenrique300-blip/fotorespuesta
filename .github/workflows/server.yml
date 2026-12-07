@@ -1,0 +1,26 @@
+name: Preparar servidor Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraer fuentes
+        run: python3 -c "import base64,io,pathlib,zipfile; zipfile.ZipFile(io.BytesIO(base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text()))).extractall('.')"
+      - name: Verificar servidor
+        run: npm test
+      - name: Guardar servidor Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: FotoRespuesta-Windows
+          path: |
+            README.md
+            Iniciar-FotoRespuesta.cmd
+            package.json
+            relay/
+            web/
+            examples/
+          retention-days: 7
