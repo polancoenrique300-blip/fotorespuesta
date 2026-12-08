@@ -31,10 +31,16 @@ jobs:
           source = source.replace('xcrun simctl io "$device" screenshot',probe+'xcrun simctl io "$device" screenshot')
           Path('check-local.sh').write_text(source)
           PY
+          set +e
           bash check-local.sh
-          cp build/FotoRespuesta-unsigned.ipa build/FotoRespuesta-prueba-local.ipa
-          (cd build && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
+          result=$?
+          if [ -f build/FotoRespuesta-unsigned.ipa ]; then
+            cp build/FotoRespuesta-unsigned.ipa build/FotoRespuesta-prueba-local.ipa
+            (cd build && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
+          fi
+          exit "$result"
       - name: Guardar prueba local (sin analisis visual SDK27)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: FotoRespuesta-prueba-local
@@ -42,4 +48,6 @@ jobs:
             build/FotoRespuesta-prueba-local.ipa
             build/SHA256.txt
             build/Autonoma-simulator.png
+            build/*BundleInfo.plist
+            build/Simulator-install.log
           retention-days: 7
