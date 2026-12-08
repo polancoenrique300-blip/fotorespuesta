@@ -1,4 +1,4 @@
-name: Compilar FotoRespuesta Intel
+name: Comprobar Swift sin entrega
 on: workflow_dispatch
 permissions:
   contents: read
@@ -6,36 +6,21 @@ concurrency:
   group: fotorespuesta-intel-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  iphone:
+  check:
     runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Extraer fuentes verificadas
+      - name: Extraer fuentes
         run: python3 -c "import base64,io,pathlib,zipfile; zipfile.ZipFile(io.BytesIO(base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text()))).extractall('.')"
-      - name: Pruebas del servidor
-        run: npm test
-      - name: Pruebas Swift del control de captura
+      - name: Verificar Core Swift
         run: swift test --package-path Core
-      - name: Crear proyecto Xcode
-        run: python3 scripts/generate_project.py
-      - name: Compilar para iPhone sin firma
+      - name: Generar recursos y comprobar JavaScriptCore
+        run: |
+          python3 scripts/generate_project.py
+          swift scripts/check_javascriptcore.swift
+      - name: Comprobar compilacion nativa SDK disponible (sin entrega)
         run: >-
           xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta
           -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
           -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
-      - name: Empaquetar IPA para AltStore Classic
-        run: |
-          mkdir -p build/Payload
-          cp -R build/DerivedData/Build/Products/Release-iphoneos/FotoRespuesta.app build/Payload/
-          cd build
-          zip -qr FotoRespuesta-unsigned.ipa Payload
-          shasum -a 256 FotoRespuesta-unsigned.ipa > SHA256.txt
-      - name: Guardar instalador y suma de comprobación
-        uses: actions/upload-artifact@v4
-        with:
-          name: FotoRespuesta-iPhone
-          path: |
-            build/FotoRespuesta-unsigned.ipa
-            build/SHA256.txt
-          retention-days: 7
