@@ -1,5 +1,9 @@
 name: Comprobar Swift sin entrega
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+    paths: [FotoRespuesta-source.b64]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
