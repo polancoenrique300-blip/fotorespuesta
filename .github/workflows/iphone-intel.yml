@@ -19,26 +19,19 @@ jobs:
         run: python3 -c "import base64,io,pathlib,zipfile; zipfile.ZipFile(io.BytesIO(base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text()))).extractall('.')"
       - name: Generar recursos
         run: python3 scripts/generate_project.py
-      - name: Compilar y probar arranque local con SDK disponible
+      - name: Verificar motor local
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          source = Path('scripts/ci_build.sh').read_text().replace('SimRuntime.iOS-27','SimRuntime.iOS-26')
-          probe = '''curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/ -o build/visor.html
-          grep -q 'app.js' build/visor.html
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/state)" = '401'
-          '''
-          source = source.replace('xcrun simctl io "$device" screenshot',probe+'xcrun simctl io "$device" screenshot')
-          Path('check-local.sh').write_text(source)
-          PY
-          set +e
-          bash check-local.sh
-          result=$?
-          if [ -f build/FotoRespuesta-unsigned.ipa ]; then
-            cp build/FotoRespuesta-unsigned.ipa build/FotoRespuesta-prueba-local.ipa
-            (cd build && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
-          fi
-          exit "$result"
+          swift test --package-path Core
+          swift scripts/check_javascriptcore.swift
+      - name: Compilar zoom 2x para probar en el iPhone real
+        run: |
+          xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+          app="$PWD/build/DerivedData/Build/Products/Release-iphoneos/FotoRespuesta.app"
+          cp "$app/Info.plist" build/DeviceBundleInfo.plist
+          swift scripts/check_bundles.swift "$app"
+          mkdir -p build/Payload
+          cp -R "$app" build/Payload/
+          (cd build && zip -qr FotoRespuesta-prueba-local.ipa Payload && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
       - name: Guardar prueba local (sin analisis visual SDK27)
         if: always()
         uses: actions/upload-artifact@v4
@@ -47,7 +40,5 @@ jobs:
           path: |
             build/FotoRespuesta-prueba-local.ipa
             build/SHA256.txt
-            build/Autonoma-simulator.png
-            build/*BundleInfo.plist
-            build/Simulator-install.log
+            build/DeviceBundleInfo.plist
           retention-days: 7
