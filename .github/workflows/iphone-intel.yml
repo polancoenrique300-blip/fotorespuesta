@@ -11,14 +11,25 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Extraer fuentes
-        run: python3 -c "import base64,io,pathlib,zipfile; zipfile.ZipFile(io.BytesIO(base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text()))).extractall('.')"
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, pathlib, zipfile
+          source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
+          assert hashlib.sha256(source).hexdigest() == '59082f7029d7a2b3a149d99919e04f883d35c58290537ba9c17ce95a43f227bd'
+          zipfile.ZipFile(io.BytesIO(source)).extractall('.')
+          PY
       - name: Generar recursos
-        run: python3 scripts/generate_project.py
+        run: |
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = '26.2'
+          env -u GITHUB_ENV python3 scripts/generate_project.py
       - name: Verificar motor local
         run: |
           swift test --package-path Core
