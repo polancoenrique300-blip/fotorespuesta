@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == '59082f7029d7a2b3a149d99919e04f883d35c58290537ba9c17ce95a43f227bd'
+          assert hashlib.sha256(source).hexdigest() == '23b6f5fdc95d3293cac442f8c0885796a5ed77a9bec7fb95cd73811ffda2e969'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
