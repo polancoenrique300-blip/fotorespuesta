@@ -1,0 +1,52 @@
+name: Lectura local 6 - Mac ARM
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fotorespuesta-local6-arm-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraer fuentes
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, pathlib, zipfile
+          source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
+          assert hashlib.sha256(source).hexdigest() == '23b6f5fdc95d3293cac442f8c0885796a5ed77a9bec7fb95cd73811ffda2e969'
+          zipfile.ZipFile(io.BytesIO(source)).extractall('.')
+          PY
+      - name: Generar recursos
+        run: |
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = '26.2'
+          env -u GITHUB_ENV python3 scripts/generate_project.py
+      - name: Verificar motor local
+        run: |
+          swift test --package-path Core
+          swift scripts/check_javascriptcore.swift
+      - name: Compilar zoom 2x para probar en el iPhone real
+        run: |
+          xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+          app="$PWD/build/DerivedData/Build/Products/Release-iphoneos/FotoRespuesta.app"
+          cp "$app/Info.plist" build/DeviceBundleInfo.plist
+          swift scripts/check_bundles.swift "$app"
+          mkdir -p build/Payload
+          cp -R "$app" build/Payload/
+          (cd build && zip -qr FotoRespuesta-prueba-local.ipa Payload && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
+      - name: Guardar prueba local (sin analisis visual SDK27)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FotoRespuesta-local6-arm
+          path: |
+            build/FotoRespuesta-prueba-local.ipa
+            build/SHA256.txt
+            build/DeviceBundleInfo.plist
+          retention-days: 7
