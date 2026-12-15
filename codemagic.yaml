@@ -1,0 +1,52 @@
+workflows:
+  fotorespuesta-diagnostic4:
+    name: FotoRespuesta 2x - diagnostico local 4
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: "26.2"
+    scripts:
+      - name: Extraer las mismas fuentes verificadas de bcf2385
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, io, pathlib, zipfile
+          source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
+          assert hashlib.sha256(source).hexdigest() == 'c1a36ab31ac72cfa9bf4559403ff2b5f6486796e86337516271c530fcc801aa5'
+          archive = zipfile.ZipFile(io.BytesIO(source))
+          for name in archive.namelist():
+              path = pathlib.PurePosixPath(name)
+              assert not path.is_absolute() and '..' not in path.parts
+          archive.extractall('.')
+          PY
+      - name: Generar recursos con SDK iOS 26.2
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = '26.2'
+          env -u GITHUB_ENV python3 scripts/generate_project.py
+      - name: Verificar motor local
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          swift test --package-path Core
+          swift scripts/check_javascriptcore.swift
+      - name: Compilar diagnostico 4 con zoom 2x para el iPhone
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          app="$PWD/build/DerivedData/Build/Products/Release-iphoneos/FotoRespuesta.app"
+          cp "$app/Info.plist" build/DeviceBundleInfo.plist
+          swift scripts/check_bundles.swift "$app"
+          mkdir -p build/Payload
+          cp -R "$app" build/Payload/
+          (cd build && zip -qr FotoRespuesta-prueba-local.ipa Payload && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
+          (cd build && zip -q FotoRespuesta-prueba-local.zip FotoRespuesta-prueba-local.ipa SHA256.txt DeviceBundleInfo.plist)
+    artifacts:
+      - build/FotoRespuesta-prueba-local.zip
+      - build/FotoRespuesta-prueba-local.ipa
+      - build/SHA256.txt
+      - build/DeviceBundleInfo.plist
