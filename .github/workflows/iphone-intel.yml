@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == '9c64985831fe33fe9462532bc878508d4d1bb6b81e9174f9b64a18dd8db5a4c8'
+          assert hashlib.sha256(source).hexdigest() == 'abe116399e8984d0c4188e6a4a6a97a50853a4678c2495f3d6bfca3802da9a36'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -39,6 +39,11 @@ jobs:
         run: |
           swift test --package-path Core
           swift scripts/check_javascriptcore.swift
+      - name: Verificar Vision con una imagen real y su recorte
+        run: |
+          mkdir -p build
+          swiftc -target "$(uname -m)-apple-macos26.0" -parse-as-library ios/FotoRespuesta/LocalRecognizer.swift Core/Sources/FotoRespuestaCore/CaptureBudget.swift scripts/check_ocr.swift -o build/check-ocr
+          build/check-ocr
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -64,7 +69,7 @@ jobs:
           path: |
             ios/FotoRespuesta/LocalAssets/Semantic
             build/semantic/tokenizer-cases.json
-      - name: Verificar significado con el modelo real de español
+      - name: Verificar significado con el modelo real de espaÃ±ol
         run: |
           mkdir -p build
           swiftc ios/FotoRespuesta/SemanticMatcher.swift scripts/check_semantic.swift -o build/check-semantic
@@ -90,3 +95,4 @@ jobs:
             build/DeviceBundleInfo.plist
             build/semantic-evaluation.json
           retention-days: 7
+
