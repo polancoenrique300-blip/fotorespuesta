@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == '5836795c0d9a831b36c7d9d059fe5a8f1e1a216b9471d1ea6de156264e5526ea'
+          assert hashlib.sha256(source).hexdigest() == '3391f100dc7e0231220db7a4984eeb527bf015cf27b12ae3f0aa68dda842890c'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -51,6 +51,13 @@ jobs:
         run: |
           python -m pip install -r scripts/requirements-semantic.txt
           python scripts/export_semantic_model.py
+      - uses: actions/cache/save@v4
+        if: steps.sentence-model.outputs.cache-hit != 'true'
+        with:
+          key: distiluse-bfe45d0-coreml9-int8-v1
+          path: |
+            ios/FotoRespuesta/LocalAssets/Semantic
+            build/semantic/tokenizer-cases.json
       - name: Verificar significado con el modelo real de español
         run: |
           mkdir -p build
