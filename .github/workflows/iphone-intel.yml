@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == '3391f100dc7e0231220db7a4984eeb527bf015cf27b12ae3f0aa68dda842890c'
+          assert hashlib.sha256(source).hexdigest() == '43655cd4df89538e5016e1ccb6a360b27070a34c757b8dc506a140b1ef0ac314'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -47,6 +47,7 @@ jobs:
             ios/FotoRespuesta/LocalAssets/Semantic
             build/semantic/tokenizer-cases.json
       - name: Incluir modelo de frases independiente de Apple Intelligence
+        id: convert-model
         if: steps.sentence-model.outputs.cache-hit != 'true'
         run: |
           python -m pip install -r scripts/requirements-semantic.txt
@@ -64,6 +65,7 @@ jobs:
           swiftc ios/FotoRespuesta/SemanticMatcher.swift scripts/check_semantic.swift -o build/check-semantic
           build/check-semantic
       - name: Compilar zoom 2x para probar en el iPhone real
+        if: always() && (steps.sentence-model.outputs.cache-hit == 'true' || steps.convert-model.outcome == 'success')
         run: |
           xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
           app="$PWD/build/DerivedData/Build/Products/Release-iphoneos/FotoRespuesta.app"
