@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == '12c7c1305d6008af2c54636852a03576479cd2411136fc21a7a7c9ace94a3ee1'
+          assert hashlib.sha256(source).hexdigest() == '212d90c30c2a5cc6483dfa769f6e94cc9f755882b7e0f037ebe7581a4f207f86'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -34,6 +34,11 @@ jobs:
         run: |
           swift test --package-path Core
           swift scripts/check_javascriptcore.swift
+      - name: Verificar significado con el modelo real de español
+        run: |
+          mkdir -p build
+          swiftc ios/FotoRespuesta/SemanticMatcher.swift scripts/check_semantic.swift -o build/check-semantic
+          build/check-semantic
       - name: Compilar zoom 2x para probar en el iPhone real
         run: |
           xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
@@ -52,4 +57,5 @@ jobs:
             build/FotoRespuesta-prueba-local.ipa
             build/SHA256.txt
             build/DeviceBundleInfo.plist
+            build/semantic-evaluation.json
           retention-days: 7
