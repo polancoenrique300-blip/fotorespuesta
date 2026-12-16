@@ -6,11 +6,11 @@ Durante el uso trabajan únicamente el iPhone y la Redmi. El PC se utiliza para 
 
 ## Reconocimiento de frases
 
-La versión de desarrollo 10 incorpora un modelo de frases completo dentro de la instalación: `sentence-transformers/distiluse-base-multilingual-cased-v2`, convertido a Core ML, con licencia Apache 2.0 y revisión fijada en el código de conversión. No necesita que Apple Intelligence esté disponible ni que termine una descarga de sus modelos.
+La versión de desarrollo 11 incorpora un modelo de frases completo dentro de la instalación: `sentence-transformers/distiluse-base-multilingual-cased-v2`, convertido a Core ML, con licencia Apache 2.0 y revisión fijada en el código de conversión. No necesita que Apple Intelligence esté disponible ni que termine una descarga de sus modelos.
 
 Vision transcribe las líneas visibles. La numeración y la posición separan los enunciados y sus cuatro opciones. La búsqueda compara el significado del enunciado completo y, después, la respuesta guardada con las opciones visibles. Así puede aceptar reformulaciones sin añadir manualmente una lista de palabras para cada pregunta. La respuesta procede del banco; el modelo no inventa una solución.
 
-La similitud por sí sola no acredita equivalencia. Se conservan números, negaciones, condiciones, unidades, siglas, índices y variables de fórmulas. Por ejemplo, `mW` y `MW`, `Pa` y `pA`, o `H₂O` y `H₂O₂` no se intercambian. Se admiten normalizaciones de formato comprobadas, como `5mW`/`5 mW` y `H2O`/`H₂O`. No se da por equivalente una transformación matemática o de unidades que el sistema no pueda verificar. Si hay varias opciones plausibles, la respuesta falta o la coincidencia no es clara, se deja sin respuesta.
+La similitud por sí sola no acredita equivalencia. Se conservan números, negaciones, condiciones, unidades, siglas, índices y variables de fórmulas. Por ejemplo, `mW` y `MW`, `Pa` y `pA`, o `H₂O` y `H₂O₂` no se intercambian. Se admiten normalizaciones de formato comprobadas, como `5mW`/`5 mW` y `H2O`/`H₂O`. No se da por equivalente una transformación matemática o de unidades que el sistema no pueda verificar. Se comprueban también números escritos, cuantificadores explícitos incompatibles y negaciones combinadas. Si hay varias opciones plausibles, incluso cuando una coincide literalmente, la respuesta falta o la coincidencia no es clara, se deja sin respuesta. Una variante importada tampoco puede cambiar los datos decisivos de su respuesta principal.
 
 Este reconocimiento es probabilístico. Las pruebas de desarrollo y una fotografía real del banco del usuario son comprobaciones distintas; no se promete reconocer cualquier frase con exactitud total.
 
