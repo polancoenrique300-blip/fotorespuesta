@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == 'abe116399e8984d0c4188e6a4a6a97a50853a4678c2495f3d6bfca3802da9a36'
+          assert hashlib.sha256(source).hexdigest() == 'e099314af357f95d625cdf363191b738e2cd2f5659900f0a8039f4a9d13eca6d'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -69,7 +69,7 @@ jobs:
           path: |
             ios/FotoRespuesta/LocalAssets/Semantic
             build/semantic/tokenizer-cases.json
-      - name: Verificar significado con el modelo real de espaÃ±ol
+      - name: Verificar significado con el modelo real de español
         run: |
           mkdir -p build
           swiftc ios/FotoRespuesta/SemanticMatcher.swift scripts/check_semantic.swift -o build/check-semantic
@@ -95,4 +95,5 @@ jobs:
             build/DeviceBundleInfo.plist
             build/semantic-evaluation.json
           retention-days: 7
+
 
