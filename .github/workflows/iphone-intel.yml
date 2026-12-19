@@ -1,8 +1,6 @@
 name: Prueba local OCR y Swift
+run-name: FotoRespuesta 17 · OCR sin API
 on:
-  push:
-    branches: [main]
-    paths: [FotoRespuesta-source.b64]
   workflow_dispatch:
     inputs:
       machine:
@@ -16,7 +14,7 @@ permissions:
   contents: read
 concurrency:
   group: fotorespuesta-${{ github.ref }}-${{ inputs.machine || 'macos-26-intel' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   check:
     runs-on: ${{ inputs.machine || 'macos-26-intel' }}
@@ -30,7 +28,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == 'b3502ea8b8ad987dba088ddc4338da5ff9ac9ec66d57590c418f6bcb138c8899'
+          assert hashlib.sha256(source).hexdigest() == '25d5db8aab4c9ab891ccdf4be56c8539e39f58d28823366a0d924d18ab471545'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -43,7 +41,7 @@ jobs:
           node-version: '22'
       - name: Verificar pruebas completas del motor
         run: npm test
-      - name: Verificar motor local
+      - name: Verificar ruta nativa OCR sin API antes de compilar
         run: |
           swift test --package-path Core
           swift scripts/check_javascriptcore.swift
@@ -65,11 +63,10 @@ jobs:
           mkdir -p build/Payload
           cp -R "$app" build/Payload/
           (cd build && zip -qr FotoRespuesta-prueba-local.ipa Payload && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
-      - name: Guardar instalador de ChatGPT texto
-        if: always()
+      - name: Guardar candidata de OCR sin API
         uses: actions/upload-artifact@v4
         with:
-          name: FotoRespuesta-prueba-local
+          name: FotoRespuesta-17-OCR
           path: |
             build/FotoRespuesta-prueba-local.ipa
             build/SHA256.txt
