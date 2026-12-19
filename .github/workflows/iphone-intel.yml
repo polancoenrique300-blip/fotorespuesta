@@ -30,7 +30,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == '2be69aa6d99f0d4467c070db13646da8ca9e488a2f3bb27eda191732a4ebcf3a'
+          assert hashlib.sha256(source).hexdigest() == 'e9c2bda5b3aa49d1affddc37b3e437626bc19fb8459ba99be286cbc33ef076fa'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -56,38 +56,7 @@ jobs:
           else
             printf '%s\n' 'Vision: compilado; ejecución pendiente en iPhone porque el host usa macOS 15.'
           fi
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: pip
-          cache-dependency-path: scripts/requirements-semantic.txt
-      - uses: actions/cache@v4
-        id: sentence-model
-        with:
-          key: distiluse-bfe45d0-coreml9-int8-v1
-          path: |
-            ios/FotoRespuesta/LocalAssets/Semantic
-            build/semantic/tokenizer-cases.json
-      - name: Incluir modelo de frases independiente de Apple Intelligence
-        id: convert-model
-        if: steps.sentence-model.outputs.cache-hit != 'true'
-        run: |
-          python -m pip install -r scripts/requirements-semantic.txt
-          python scripts/export_semantic_model.py
-      - uses: actions/cache/save@v4
-        if: steps.sentence-model.outputs.cache-hit != 'true'
-        with:
-          key: distiluse-bfe45d0-coreml9-int8-v1
-          path: |
-            ios/FotoRespuesta/LocalAssets/Semantic
-            build/semantic/tokenizer-cases.json
-      - name: Verificar significado con el modelo real de español
-        run: |
-          mkdir -p build
-          swiftc ios/FotoRespuesta/SemanticMatcher.swift scripts/check_semantic.swift -o build/check-semantic
-          build/check-semantic
       - name: Compilar zoom 2x para probar en el iPhone real
-        if: always() && (steps.sentence-model.outputs.cache-hit == 'true' || steps.convert-model.outcome == 'success')
         run: |
           xcodebuild -project ios/FotoRespuesta.xcodeproj -scheme FotoRespuesta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
           app="$PWD/build/DerivedData/Build/Products/Release-iphoneos/FotoRespuesta.app"
@@ -96,7 +65,7 @@ jobs:
           mkdir -p build/Payload
           cp -R "$app" build/Payload/
           (cd build && zip -qr FotoRespuesta-prueba-local.ipa Payload && shasum -a 256 FotoRespuesta-prueba-local.ipa > SHA256.txt)
-      - name: Guardar prueba local (sin analisis visual SDK27)
+      - name: Guardar instalador de ChatGPT texto
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -105,7 +74,6 @@ jobs:
             build/FotoRespuesta-prueba-local.ipa
             build/SHA256.txt
             build/DeviceBundleInfo.plist
-            build/semantic-evaluation.json
           retention-days: 7
 
 
