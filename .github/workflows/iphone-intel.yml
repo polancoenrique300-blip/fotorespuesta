@@ -30,7 +30,7 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, io, pathlib, zipfile
           source = base64.b64decode(pathlib.Path('FotoRespuesta-source.b64').read_text())
-          assert hashlib.sha256(source).hexdigest() == 'b3502ea8b8ad987dba088ddc4338da5ff9ac9ec66d57590c418f6bcb138c8899'
+          assert hashlib.sha256(source).hexdigest() == '3eef464d3f2f0e1662ad0dc4ca755694a4e8dcbf0a077a54063374063a482e65'
           zipfile.ZipFile(io.BytesIO(source)).extractall('.')
           PY
       - name: Generar recursos
@@ -69,7 +69,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: FotoRespuesta-prueba-local
+          name: FotoRespuesta-16
           path: |
             build/FotoRespuesta-prueba-local.ipa
             build/SHA256.txt
